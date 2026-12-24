@@ -7,6 +7,7 @@ REFERENCE_PATHS: dict[str, str] = {
     "currencies": "/currencies",
     "vehicle_types": "/vehicle_types",
     "vehicle_makes": "/vehicle_makes",
+    "vehicle_models": "/vehicle_models",
     "fuel_types": "/fuel_types",
     "fuel_units": "/fuel_units",
     "charge_types": "/charge_types",

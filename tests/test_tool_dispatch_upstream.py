@@ -138,7 +138,13 @@ def finalize_tool_arguments(tool_name: str, args: dict[str, Any]) -> dict[str, A
         }
 
     if tool_name == "reference_data_get":
-        return {"dataset": "vehicle_makes", "q": "Claas", "limit": 20}
+        return {
+            "dataset": "vehicle_models",
+            "q": "Corsa",
+            "limit": 20,
+            "vehicle_make_id": 101,
+            "vehicle_type_id": 1,
+        }
 
     if tool_name != "reference_data_refresh":
         pass
