@@ -1,10 +1,10 @@
 # ridelogger-mcp — Architecture
 
-**Last verified:** 2026-07-04
+**Last verified:** 2026-12-24
 
 > Ecosystem-level documentation: `~/sk/memory/docs/`.
 
-`ridelogger-mcp` is an HTTP [MCP](https://modelcontextprotocol.io/) server built on **FastMCP 2** (Python 3.11+, version **1.2.0**). It is a *thin, typed wrapper* over the RideLogger REST API (`ridelogger-api`): every tool maps to one upstream endpoint, no business logic lives here. It exposes **57 tools**, **15 resources** (14 reference datasets + 1 policy resource), and a handful of custom HTTP routes (health, OAuth metadata, OpenAI Apps challenge).
+`ridelogger-mcp` is an HTTP [MCP](https://modelcontextprotocol.io/) server built on **FastMCP 2** (Python 3.11+, version **1.9.0**). It is a *thin, typed wrapper* over the RideLogger REST API (`ridelogger-api`): every tool maps to one upstream endpoint, no business logic lives here. It exposes **57 tools**, **16 resources** (15 reference datasets + 1 policy resource), and a handful of custom HTTP routes (health, OAuth metadata, OpenAI Apps challenge).
 
 ## High-level flow
 
@@ -16,7 +16,7 @@ FastMCP app (app.py)
   ├─ ASGI middleware: McpOctetStreamJsonMiddleware (OpenAI scanner compat)
   ├─ MCP middleware: RideLoggerBearerMiddleware (validates Bearer on tool calls)
   ├─ 57 tools (tools/*.py)  ──►  ApiClient (httpx, HMAC-signed)  ──►  ridelogger-api
-  └─ 15 resources (resources.py) ──► ReferenceCache (in-memory, TTL refresh)
+  └─ 16 resources (resources.py) ──► ReferenceCache (in-memory, TTL refresh)
 ```
 
 ## Entry point
@@ -142,11 +142,12 @@ Legacy sources unchanged: RideLogger `chat_upload_id` (internal UUID) and base64
 
 ### `reference_cache.py` + `reference_paths.py`
 
-`REFERENCE_PATHS` lists 14 public GET endpoints (countries, currencies, vehicle_types, vehicle_makes, fuel_types, fuel_units, charge_types, energy_units, powertrain_types, service_types, expense_types, mileage_units, steering_sides, fuel_consumption_units). `ReferenceCache`:
+`REFERENCE_PATHS` lists 15 public GET endpoints (countries, currencies, vehicle_types, vehicle_makes, vehicle_models, fuel_types, fuel_units, charge_types, energy_units, powertrain_types, service_types, expense_types, mileage_units, steering_sides, fuel_consumption_units). `ReferenceCache`:
 
 - `refresh()` — fetches all datasets concurrently (`asyncio.gather`, per-dataset failure tolerated and logged), stores data + metadata (`fetched_at`, `source_endpoint`).
 - `refresh_loop()` — sleeps `REFERENCE_CACHE_TTL_SECONDS` (default **3600 s**) between refreshes; runs for the process lifetime.
 - `envelope(name)` — returns `{data, fetched_at, ttl_seconds, source_endpoint}`.
+- `rows(name)` — flattens both list catalogs (`{"data": [...]}`) and ID-keyed NonDb catalogs (`{"data": {"1": {id, name}, ...}}`) so `reference_data_get` can return row lists.
 
 ### `resources.py`
 

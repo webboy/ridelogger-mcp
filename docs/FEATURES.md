@@ -1,10 +1,10 @@
 # ridelogger-mcp — Features & Tool Catalog
 
-**Last verified:** 2026-07-04
+**Last verified:** 2026-12-24
 
 > Ecosystem-level documentation: `~/sk/memory/docs/`.
 
-This document enumerates everything the MCP server exposes: **57 tools**, **15 MCP resources**, custom HTTP endpoints, and client-integration features. Source of truth in code: `src/ridelogger_mcp/tool_semantics.py` (`REGISTERED_TOOL_NAMES`, `TOOL_SEMANTICS`) and `src/ridelogger_mcp/tools/*.py`; the pytest suite `tests/test_tool_annotations.py` fails if they drift.
+This document enumerates everything the MCP server exposes: **57 tools**, **16 MCP resources**, custom HTTP endpoints, and client-integration features. Source of truth in code: `src/ridelogger_mcp/tool_semantics.py` (`REGISTERED_TOOL_NAMES`, `TOOL_SEMANTICS`) and `src/ridelogger_mcp/tools/*.py`; the pytest suite `tests/test_tool_annotations.py` fails if they drift.
 
 ## Classification legend
 
@@ -146,12 +146,12 @@ No username/password login tools are exposed — authentication happens via the 
 
 | Tool | Purpose | Class |
 |---|---|---|
-| `reference_data_get` | Read cached catalog rows (`vehicle_makes`, `fuel_types`, …); optional `q` + `limit`. No token. Use to resolve IDs before `vehicles_create` | Read |
+| `reference_data_get` | Read cached catalog rows (`vehicle_makes`, `vehicle_models`, `fuel_types`, …); optional `q`, `limit`, and for models `vehicle_make_id` / `vehicle_type_id`. `q` matches localized names and common English aliases (`diesel`, `car`). No token. Use to resolve IDs before `vehicles_create` | Read |
 | `reference_data_refresh` | Reload all cached reference datasets from the API (no token) | Described as `[WRITE]` with `readOnlyHint=False` — it mutates the MCP server's cache (never user records); internal semantics stay `mutation=False` |
 
-## MCP resources (15)
+## MCP resources (16)
 
-### Reference data — `ridelogger://reference/{name}` (14)
+### Reference data — `ridelogger://reference/{name}` (15)
 
 All `application/json`; envelope `{data, fetched_at, ttl_seconds, source_endpoint}`; refreshed at startup and every `REFERENCE_CACHE_TTL_SECONDS` (default 3600 s), or on demand via `reference_data_refresh`.
 
@@ -161,6 +161,7 @@ All `application/json`; envelope `{data, fetched_at, ttl_seconds, source_endpoin
 | `ridelogger://reference/currencies` | Currencies (codes, exchange values — needed for multi-currency aggregation) |
 | `ridelogger://reference/vehicle_types` | Vehicle types |
 | `ridelogger://reference/vehicle_makes` | Vehicle makes |
+| `ridelogger://reference/vehicle_models` | Vehicle models (id, name, vehicle_make_id, vehicle_type_id) |
 | `ridelogger://reference/fuel_types` | Fuel types |
 | `ridelogger://reference/fuel_units` | Fuel units |
 | `ridelogger://reference/charge_types` | Charge / charging location types |

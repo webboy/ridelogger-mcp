@@ -80,6 +80,7 @@ Payload envelope: `data`, `fetched_at`, `ttl_seconds`, `source_endpoint`.
 | `ridelogger://reference/currencies` | Currencies (codes, rates — use with multi-currency logs) |
 | `ridelogger://reference/vehicle_types` | Vehicle types (includes agri ids **4–7**: tractor, combine, trailer_attachment, work_machine) |
 | `ridelogger://reference/vehicle_makes` | Vehicle makes |
+| `ridelogger://reference/vehicle_models` | Vehicle models (filter by make/type via `reference_data_get`) |
 | `ridelogger://reference/fuel_types` | Fuel types |
 | `ridelogger://reference/fuel_units` | Fuel units |
 | `ridelogger://reference/charge_types` | Charge / charging location types |
@@ -140,7 +141,7 @@ Implementation: `src/ridelogger_mcp/file_inputs.py`.
 | Tool | Token | Description |
 |------|-------|-------------|
 | `auth_me` | yes | GET `/api/auth/me` — account settings only (settings allowlist incl. `currency_id` display currency; no profile identity fields). No username/password login tool is exposed. |
-| `reference_data_get` | no | Read cached catalog rows (makes, types, fuels, units). Optional `q` filter. Use before `vehicles_create` to resolve IDs. |
+| `reference_data_get` | no | Read cached catalog rows (makes, models, types, fuels, units). Optional `q` filter (localized names + English aliases). For `vehicle_models`, pass `vehicle_make_id` / `vehicle_type_id`. Use before `vehicles_create` to resolve IDs. |
 | `reference_data_refresh` | no | Reload all cached reference datasets from the API. |
 
 **User profile**
