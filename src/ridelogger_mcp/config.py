@@ -33,6 +33,11 @@ class Settings(BaseSettings):
     api_consumer_key_id: str = Field(default="", validation_alias="API_CONSUMER_KEY_ID")
     api_consumer_secret: str = Field(default="", validation_alias="API_CONSUMER_SECRET")
 
+    rag_base_url: str = Field(default="", validation_alias="RAG_BASE_URL")
+    rag_signing_consumer: str = Field(default="mcp", validation_alias="RAG_SIGNING_CONSUMER")
+    rag_signing_key_id: str = Field(default="", validation_alias="RAG_SIGNING_KEY_ID")
+    rag_signing_secret: str = Field(default="", validation_alias="RAG_SIGNING_SECRET")
+
     oauth_authorization_server: str = Field(
         default="https://api.ridelogger.com",
         validation_alias="OAUTH_AUTHORIZATION_SERVER",

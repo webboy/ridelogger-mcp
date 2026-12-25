@@ -30,6 +30,10 @@ Port **8083** nije izložen javno; samo loopback + Apache.
   API_CONSUMER_CODE=mcp
   API_CONSUMER_KEY_ID=<k_... iz api_consumers tabele>
   API_CONSUMER_SECRET=<secret iz api_consumers tabele>
+  RAG_BASE_URL=http://127.0.0.1:8089
+  RAG_SIGNING_CONSUMER=mcp
+  RAG_SIGNING_KEY_ID=<mcp key id iz RAG_HMAC_KEYS>
+  RAG_SIGNING_SECRET=<mcp secret iz RAG_HMAC_KEYS>
   ```
 - Isti fajl koristi **systemd** (`EnvironmentFile=-/var/www/ridelogger-mcp/.env`)
 

@@ -75,6 +75,11 @@ REGISTERED_TOOL_NAMES: frozenset[str] = frozenset(
         "reminder_update",
         "reminder_delete",
         "reminder_complete",
+        "kb_general_search",
+        "kb_facts_lookup",
+        "kb_model_search",
+        "kb_cabinet_search",
+        "kb_service_history_search",
     }
 )
 
@@ -232,6 +237,11 @@ TOOL_SEMANTICS: dict[str, dict[str, Any]] = {
     "reminder_update": _write("vehicle", confirmation="recommended", requires=["vehicle_id", "reminder_id"], provides=["reminder"]),
     "reminder_delete": _write("vehicle", confirmation="required", risk="high", requires=["vehicle_id", "reminder_id"]),
     "reminder_complete": _write("vehicle", confirmation="recommended", requires=["vehicle_id", "reminder_id"], provides=["reminder"]),
+    "kb_general_search": _read("knowledge", provides=["knowledge_snippets"]),
+    "kb_facts_lookup": _read("knowledge", requires=["vehicle_id"], provides=["knowledge_facts"]),
+    "kb_model_search": _read("knowledge", requires=["vehicle_id"], provides=["knowledge_snippets"]),
+    "kb_cabinet_search": _read("knowledge", requires=["vehicle_id"], provides=["knowledge_snippets"]),
+    "kb_service_history_search": _read("knowledge", requires=["vehicle_id"], provides=["knowledge_snippets"]),
 }
 
 

@@ -4,7 +4,7 @@
 
 > Ecosystem-level documentation: `~/sk/memory/docs/`.
 
-`ridelogger-mcp` is an HTTP [MCP](https://modelcontextprotocol.io/) server built on **FastMCP 2** (Python 3.11+, version **1.10.0**). It is a *thin, typed wrapper* over the RideLogger REST API (`ridelogger-api`): every tool maps to one upstream endpoint. The only local transforms are response sanitization and deterministic `_totals` on vehicle-log lists. It exposes **57 tools**, **16 resources** (15 reference datasets + 1 policy resource), and a handful of custom HTTP routes (health, OAuth metadata, OpenAI Apps challenge).
+`ridelogger-mcp` is an HTTP [MCP](https://modelcontextprotocol.io/) server built on **FastMCP 2** (Python 3.11+, version **1.11.0**). Most tools wrap the RideLogger REST API (`ridelogger-api`). Local transforms are response sanitization and deterministic `_totals` on vehicle-log lists. The five `kb_*` tools call **ridelogger-rag** after the API confirms the JWT user can access the vehicle. It exposes **62 tools**, **16 resources** (15 reference datasets + 1 policy resource), and a handful of custom HTTP routes (health, OAuth metadata, OpenAI Apps challenge).
 
 ## High-level flow
 
@@ -15,7 +15,8 @@ MCP client (Cursor / ChatGPT / ridelogger-ai)
 FastMCP app (app.py)
   ├─ ASGI middleware: McpOctetStreamJsonMiddleware (OpenAI scanner compat)
   ├─ MCP middleware: RideLoggerBearerMiddleware (validates Bearer on tool calls)
-  ├─ 57 tools (tools/*.py)  ──►  ApiClient (httpx, HMAC-signed)  ──►  ridelogger-api
+  ├─ 62 tools (tools/*.py)  ──►  ApiClient (httpx, HMAC-signed)  ──►  ridelogger-api
+  │                         └─►  kb_*  ──►  ridelogger-rag (HMAC consumer mcp)
   └─ 16 resources (resources.py) ──► ReferenceCache (in-memory, TTL refresh)
 ```
 
@@ -157,7 +158,7 @@ Registers one MCP resource per dataset at **`ridelogger://reference/{name}`** (`
 
 Single source of truth for per-tool safety metadata, consumed both by MCP clients (as FastMCP annotations) and by the **ridelogger-ai orchestrator** (as an MCP resource).
 
-- `REGISTERED_TOOL_NAMES` — frozenset of all 57 tool names; must match every `@mcp.tool` in `tools/*.py`.
+- `REGISTERED_TOOL_NAMES` — frozenset of all 62 tool names; must match every `@mcp.tool` in `tools/*.py`.
 - `TOOL_SEMANTICS` — maps each name to a policy dict (`kind`, `category` acquisition/execution, `mutation`, `confirmation` none/recommended/required, `risk`/`risk_level`, `side_effect_scope`, `idempotency`, `requires`, `provides`), built with `_read()` / `_write()` helpers.
 - `MCP_NON_READ_ONLY_TOOLS` — currently only `reference_data_refresh` (mutates MCP server state, not user data).
 - `MCP_DESTRUCTIVE_HINT_TOOLS` — updates/overwrites flagged destructive for ChatGPT Apps without raising RideLogger's internal risk level.
@@ -178,6 +179,10 @@ All settings via pydantic-settings (`.env` file or environment; extra vars ignor
 | `API_CONSUMER_CODE` | `mcp` | `X-Api-Consumer` header value |
 | `API_CONSUMER_KEY_ID` | `""` | HMAC public key id; signing off when empty |
 | `API_CONSUMER_SECRET` | `""` | HMAC signing secret; signing off when empty |
+| `RAG_BASE_URL` | `""` | ridelogger-rag base URL; empty makes `kb_*` return `rag_unavailable` |
+| `RAG_SIGNING_CONSUMER` | `mcp` | RAG HMAC consumer code |
+| `RAG_SIGNING_KEY_ID` | `""` | RAG HMAC key id |
+| `RAG_SIGNING_SECRET` | `""` | RAG HMAC secret |
 | `OAUTH_AUTHORIZATION_SERVER` | `https://api.ridelogger.com` | Advertised OAuth authorization server |
 | `OAUTH_RESOURCE_URL` | `https://mcp.ridelogger.com/mcp` | Advertised protected resource URL |
 | `OPENAI_APPS_CHALLENGE_TOKEN` | `""` | OpenAI Apps domain-verification token; challenge route 404s when empty |
@@ -208,7 +213,8 @@ All settings via pydantic-settings (`.env` file or environment; extra vars ignor
 |---|---|
 | `test_chatgpt_file_inputs.py` | OpenAI fileParams metadata/schema, SSRF/MIME/size download policy, multipart forwarding smoke. |
 | `test_tool_annotations.py` | **Registry invariant**: `validate_registry()` passes; every registered tool has annotations; all non-mutating tools have `readOnlyHint=True`; all `risk="high"` tools have `destructiveHint=True`; `openWorldHint=False` everywhere; unknown names raise `KeyError`. Adding a tool without semantics fails CI. |
-| `test_tool_dispatch_upstream.py` | Exercises every registered tool against a stubbed HTTP client — verifies method/path/params per tool. |
+| `test_tool_dispatch_upstream.py` | Exercises every registered tool against a stubbed HTTP client — verifies method/path/params per tool. `kb_*` tools return `rag_unavailable` when RAG env is empty. |
+| `test_kb_tools.py` | Cabinet/model/facts/service/general search payloads, foreign vehicle deny, empty query, RAG unavailable, cabinet intent description. |
 | `test_api_consumer_signing.py` | Canonical string + HMAC header construction, unsigned-payload handling for multipart. |
 | `test_logs_list_query_params.py` | List-tool filters map to correct query params (`from`/`to`, `currency_id`, type ids). |
 | `test_openai_apps_challenge.py` | Challenge route serves token / 404s when unset. |

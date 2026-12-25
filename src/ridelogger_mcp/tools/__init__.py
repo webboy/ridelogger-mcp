@@ -10,6 +10,7 @@ from ridelogger_mcp.tools import (
     expense_logs,
     fuel_logs,
     images,
+    kb,
     plates,
     reference,
     reminders,
@@ -33,5 +34,6 @@ def register_all(mcp: FastMCP) -> None:
     service_logs.register(mcp)
     expense_logs.register(mcp)
     vehicle_logs.register(mcp)
+    kb.register(mcp)
     reference.register(mcp)
     reminders.register(mcp)

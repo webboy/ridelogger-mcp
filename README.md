@@ -2,7 +2,7 @@
 
 HTTP [MCP](https://modelcontextprotocol.io/) server ([FastMCP](https://gofastmcp.com/)) — thin wrapper around the **RideLogger API** (`ridelogger-api`). It exposes cached reference data as **resources** and **tools** for auth plus vehicle / log / file CRUD.
 
-**RAG:** Semantic retrieval lives in the internal **`ridelogger-rag`** service and is used from **`ridelogger-ai`** (not from this MCP). This MCP stays the source of **structured** API-backed tools; exact log rows and costs always come from tools here, not from embeddings.
+**RAG:** Semantic retrieval lives in **`ridelogger-rag`**. This MCP exposes `kb_*` search tools for ChatGPT, Claude, and the User PWA assistant. Exact log rows and costs still come from the structured API tools, not from embeddings.
 
 ## Configuration
 
@@ -12,6 +12,10 @@ HTTP [MCP](https://modelcontextprotocol.io/) server ([FastMCP](https://gofastmcp
 | `API_CONSUMER_CODE` | no | Consumer code sent as `X-Api-Consumer` when signing (default `mcp`). |
 | `API_CONSUMER_KEY_ID` | no | Public key id from `api-consumers:rotate-key` on the API. If empty (with secret also empty), requests are **not** HMAC-signed (backward compatible). |
 | `API_CONSUMER_SECRET` | no | Plain signing secret shown **once** by the API rotate-key command. Never commit this value. |
+| `RAG_BASE_URL` | no | ridelogger-rag base URL. Empty disables successful `kb_*` search. |
+| `RAG_SIGNING_CONSUMER` | no | RAG HMAC consumer (default `mcp`). |
+| `RAG_SIGNING_KEY_ID` | no | RAG HMAC key id for that consumer. |
+| `RAG_SIGNING_SECRET` | no | RAG HMAC secret. Never commit this value. |
 | `REFERENCE_CACHE_TTL_SECONDS` | no | Reference dataset refresh interval (default `3600`). |
 | `HTTP_TIMEOUT_S` | no | Upstream HTTP timeout (default `30`). |
 | `MCP_HOST` | no | Bind address (default `0.0.0.0`). |
@@ -112,7 +116,7 @@ Orchestrators (e.g. **ridelogger-ai**) need machine-readable planner hints. Thes
 
 ## MCP tools (full catalog)
 
-**57 tools.** Full catalog with read/write/destructive classification: **[`docs/FEATURES.md`](docs/FEATURES.md)**. Architecture details: **[`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)**.
+**62 tools.** Full catalog with read/write/destructive classification: **[`docs/FEATURES.md`](docs/FEATURES.md)**. Architecture details: **[`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)**.
 
 **Auth:** MCP discovery requests (`initialize`, `tools/list`, `resources/list`) are public so ChatGPT/OpenAI Platform and other clients can scan the server. User-data tool calls require OAuth/Bearer and should send `Authorization: Bearer <token>` on MCP HTTP requests. The tool-call middleware validates the token via `/api/auth/me`. No username/password auth tools are exposed.
 
@@ -187,6 +191,16 @@ Implementation: `src/ridelogger_mcp/file_inputs.py`.
 | `vehicle_cabinet_create` | yes | Upload a cabinet document (ChatGPT `cabinet_file`, `chat_upload_id`, or base64). |
 | `vehicle_cabinet_update` | yes | Update metadata and/or replace file (ChatGPT `cabinet_file` or base64; metadata-only OK). |
 | `vehicle_cabinet_delete` | yes | Delete document. |
+
+**Knowledge search (`kb_*`)**
+
+| Tool | Token | Description |
+|------|-------|-------------|
+| `kb_general_search` | yes | Semantic search over global curated reference text. |
+| `kb_facts_lookup` | yes | Structured manual / cabinet-finance facts for a vehicle. |
+| `kb_model_search` | yes | Model-manual snippets scoped from the vehicle profile. |
+| `kb_cabinet_search` | yes | Semantic search over this vehicle's indexed cabinet documents. |
+| `kb_service_history_search` | yes | Semantic search over this user's indexed service-log notes. |
 
 **Fuel logs** (multi-currency — see tool description for `currency_id` / aggregation)
 
@@ -299,7 +313,7 @@ Every tool has explicit FastMCP `annotations` derived from the single source of 
 | `idempotentHint=True` | Tool has `idempotency="idempotent"` — safe to repeat with same arguments |
 | `openWorldHint=False` | All tools — operate only on the authenticated user's bounded vehicle data |
 
-**Read-only tools:** `auth_me`, `vehicles_list/get`, `vehicle_plates_list`, `vehicle_images_list/get`, `vehicle_cabinet_list/get/download`, `fuel/charge/service/expense_logs_list/get`, `generic_vehicle_logs_list`, `vehicle_log_files_list/download`, `reminder_slots_list`, `reminder_list/list_user/show`
+**Read-only tools:** `auth_me`, `vehicles_list/get`, `vehicle_plates_list`, `vehicle_images_list/get`, `vehicle_cabinet_list/get/download`, `fuel/charge/service/expense_logs_list/get`, `generic_vehicle_logs_list`, `vehicle_log_files_list/download`, `reminder_slots_list`, `reminder_list/list_user/show`, `kb_general_search`, `kb_facts_lookup`, `kb_model_search`, `kb_cabinet_search`, `kb_service_history_search`
 
 **State-changing non-user-data tool:** `reference_data_refresh` refreshes the MCP server's reference cache, so `readOnlyHint=False` even though it does not mutate the user's RideLogger records.
 

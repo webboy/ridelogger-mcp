@@ -4,7 +4,7 @@
 
 > Ecosystem-level documentation: `~/sk/memory/docs/`.
 
-This document enumerates everything the MCP server exposes: **57 tools**, **16 MCP resources**, custom HTTP endpoints, and client-integration features. Source of truth in code: `src/ridelogger_mcp/tool_semantics.py` (`REGISTERED_TOOL_NAMES`, `TOOL_SEMANTICS`) and `src/ridelogger_mcp/tools/*.py`; the pytest suite `tests/test_tool_annotations.py` fails if they drift.
+This document enumerates everything the MCP server exposes: **62 tools**, **16 MCP resources**, custom HTTP endpoints, and client-integration features. Source of truth in code: `src/ridelogger_mcp/tool_semantics.py` (`REGISTERED_TOOL_NAMES`, `TOOL_SEMANTICS`) and `src/ridelogger_mcp/tools/*.py`; the pytest suite `tests/test_tool_annotations.py` fails if they drift.
 
 ## Classification legend
 
@@ -18,7 +18,7 @@ Derived from `TOOL_SEMANTICS` and the FastMCP annotations built from it:
 
 All tools have `openWorldHint=False` (bounded user data). All tools except `reference_data_refresh` and `reference_data_get` require OAuth/Bearer authorization (token validated upstream via `GET /api/auth/me`). `reminder_slots_list` serves public reference data upstream but the tool itself still requires a token. `reference_data_get` reads the public catalog cache (no token).
 
-## Tool catalog (57 tools)
+## Tool catalog (62 tools)
 
 ### Auth (1)
 
@@ -71,6 +71,18 @@ No username/password login tools are exposed — authentication happens via the 
 | `vehicle_cabinet_create` | Upload a cabinet document (POST `.../cabinet-documents`) via ChatGPT `cabinet_file`, `chat_upload_id`, or base64 | Write |
 | `vehicle_cabinet_update` | Update document metadata/file (PUT) via optional ChatGPT `cabinet_file` or base64; metadata-only OK | Write (destructive) |
 | `vehicle_cabinet_delete` | Delete document (DELETE) | Write (destructive, confirmation required) |
+
+### Knowledge search (5)
+
+Vehicle-scoped tools load make/model/year from `GET /api/vehicles/{id}` and `user_id` from `GET /api/auth/me`. The model cannot pass `user_id`. A vehicle the JWT user cannot read never reaches RAG.
+
+| Tool | Purpose | Class |
+|---|---|---|
+| `kb_general_search` | Semantic search over global curated reference text | Read |
+| `kb_facts_lookup` | Structured OEM / cabinet-finance facts for a vehicle | Read |
+| `kb_model_search` | Model-manual snippets for a vehicle | Read |
+| `kb_cabinet_search` | Semantic search over this vehicle's indexed cabinet documents | Read |
+| `kb_service_history_search` | Semantic search over this user's indexed service-log notes | Read |
 
 Log list tools (`fuel_logs_list`, `charge_logs_list`, `service_logs_list`, `expense_logs_list`, `generic_vehicle_logs_list`) return `_totals` computed from `converted_total` (and liters/energy/consumption when relevant). Quote `_totals`; do not add raw `amount`/`total` across currencies.
 
@@ -187,7 +199,7 @@ All `application/json`; envelope `{data, fetched_at, ttl_seconds, source_endpoin
 
 | Endpoint | Purpose |
 |---|---|
-| `GET /health` | Liveness + config diagnostics: `ok`, `service`, `version`, `api_upstream`, `api_consumer` (code, key-id hint, HMAC configured flags). No secrets. |
+| `GET /health` | Liveness + config diagnostics: `ok`, `service`, `version`, `api_upstream`, `api_consumer` (code, key-id hint, HMAC configured flags), `rag` (base URL / HMAC configured flags, no secrets). |
 | `GET /.well-known/oauth-protected-resource` (also `/mcp`-suffixed/prefixed variants) | OAuth protected-resource metadata: resource URL, authorization server, supported scopes, `bearer_methods_supported: ["header"]` |
 | `GET /.well-known/openai-apps-challenge` | OpenAI Apps domain-verification token (plain text); 404 when `OPENAI_APPS_CHALLENGE_TOKEN` unset |
 | `POST /mcp` | MCP streamable HTTP transport |

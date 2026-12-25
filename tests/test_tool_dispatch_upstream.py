@@ -189,8 +189,14 @@ def _stub_app_state(monkeypatch: pytest.MonkeyPatch) -> Any:
     client.request_bytes.side_effect = bytes_ok
     client.request.side_effect = raw_ok
 
+    from ridelogger_mcp.config import Settings
+
     prev = getattr(state_mod, "app_state", None)
-    state_mod.app_state = _UpstreamStubState(client=client, cache=StubCache())
+    state_mod.app_state = _UpstreamStubState(
+        client=client,
+        cache=StubCache(),
+        settings=Settings.model_validate({"SK_API_URL": "http://api.test"}),
+    )
 
     yield client
 
@@ -225,6 +231,16 @@ def test_tool_call_with_stub_upstream(tool_name: str) -> None:
         raise AssertionError(f"{tool_name}: unexpected payload {payload!r}")
 
     result = asyncio.run(_run())
+
+    if tool_name.startswith("kb_"):
+        assert isinstance(result, dict) and result.get("ok") is False, (
+            f"{tool_name}: expected rag_unavailable when RAG is not configured, got {result!r}"
+        )
+        error = result.get("error") if isinstance(result.get("error"), dict) else {}
+        assert error.get("code") == "rag_unavailable", (
+            f"{tool_name}: expected rag_unavailable, got {result!r}"
+        )
+        return
 
     assert isinstance(result, dict) and result.get("ok") is True, (
         f"{tool_name}: expected ok=True envelope got {result!r}"
