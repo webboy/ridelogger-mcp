@@ -57,7 +57,7 @@ Service `sk-mcp` uses `SK_API_URL=http://sk-api:8082` and maps port **8083**.
 The FastMCP app sets **`instructions`** on the server (what MCP clients expose as guidance for the model). Current text (see `src/ridelogger_mcp/app.py`):
 
 ```
-Thin MCP wrapper over the RideLogger REST API (vehicle maintenance logbook). Authenticate through the MCP client's OAuth/Bearer flow and send Authorization: Bearer on HTTP requests — the server validates it via GET /api/auth/me. Expense, fuel, and service logs are multi-currency (each row has currency_id); use reference currencies to convert amounts to one currency before summing — see tool descriptions on those endpoints. Reference data (countries, currencies, …) is available as MCP resources ridelogger://reference/*. Write tools use typed parameters aligned with ridelogger-api FormRequest validation (see each tool's schema in list_tools).
+Thin MCP wrapper over the RideLogger REST API (vehicle maintenance logbook). Authenticate through the MCP client's OAuth/Bearer flow and send Authorization: Bearer on HTTP requests — the server validates it via GET /api/auth/me. Expense, fuel, service, and charge log rows include `converted_total` in the user's preferred currency. Log list responses include `_totals` computed from those converted fields — quote `_totals` for sums and fuel consumption; do not add raw `amount`/`total` across currencies. Reference data (countries, currencies, …) is available as MCP resources ridelogger://reference/*. Write tools use typed parameters aligned with ridelogger-api FormRequest validation (see each tool's schema in list_tools).
 ```
 
 ---
@@ -77,7 +77,7 @@ Payload envelope: `data`, `fetched_at`, `ttl_seconds`, `source_endpoint`.
 | URI | Dataset |
 |-----|---------|
 | `ridelogger://reference/countries` | Countries |
-| `ridelogger://reference/currencies` | Currencies (codes, rates — use with multi-currency logs) |
+| `ridelogger://reference/currencies` | Currencies (codes, rates). Log rows already include `converted_total`; list tools also return `_totals`. |
 | `ridelogger://reference/vehicle_types` | Vehicle types (includes agri ids **4–7**: tractor, combine, trailer_attachment, work_machine) |
 | `ridelogger://reference/vehicle_makes` | Vehicle makes |
 | `ridelogger://reference/vehicle_models` | Vehicle models (filter by make/type via `reference_data_get`) |

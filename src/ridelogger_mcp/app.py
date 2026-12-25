@@ -138,8 +138,9 @@ mcp = FastMCP(
         "Thin MCP wrapper over the RideLogger REST API (vehicle maintenance logbook). "
         "Authenticate through the MCP client's OAuth/Bearer flow and send Authorization: Bearer on HTTP requests — "
         "the server validates it via GET /api/auth/me. "
-        "Expense, fuel, and service logs are multi-currency (each row has currency_id); use reference currencies "
-        "to convert amounts to one currency before summing — see tool descriptions on those endpoints. "
+        "Expense, fuel, service, and charge log rows include converted_total in the user's preferred currency. "
+        "Log list responses include _totals computed from those converted fields — quote _totals for sums and fuel consumption; "
+        "do not add raw amount/total across currencies. "
         "Reference data (countries, currencies, …) is available as MCP resources ridelogger://reference/*. "
         "Write tools use typed parameters aligned with ridelogger-api FormRequest validation (see each tool's schema)."
     ),

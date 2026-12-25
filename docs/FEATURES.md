@@ -1,6 +1,6 @@
 # ridelogger-mcp — Features & Tool Catalog
 
-**Last verified:** 2026-12-24
+**Last verified:** 2026-12-25
 
 > Ecosystem-level documentation: `~/sk/memory/docs/`.
 
@@ -71,6 +71,8 @@ No username/password login tools are exposed — authentication happens via the 
 | `vehicle_cabinet_create` | Upload a cabinet document (POST `.../cabinet-documents`) via ChatGPT `cabinet_file`, `chat_upload_id`, or base64 | Write |
 | `vehicle_cabinet_update` | Update document metadata/file (PUT) via optional ChatGPT `cabinet_file` or base64; metadata-only OK | Write (destructive) |
 | `vehicle_cabinet_delete` | Delete document (DELETE) | Write (destructive, confirmation required) |
+
+Log list tools (`fuel_logs_list`, `charge_logs_list`, `service_logs_list`, `expense_logs_list`, `generic_vehicle_logs_list`) return `_totals` computed from `converted_total` (and liters/energy/consumption when relevant). Quote `_totals`; do not add raw `amount`/`total` across currencies.
 
 ### Fuel logs (5) — multi-currency
 
@@ -158,7 +160,7 @@ All `application/json`; envelope `{data, fetched_at, ttl_seconds, source_endpoin
 | URI | Dataset |
 |---|---|
 | `ridelogger://reference/countries` | Countries |
-| `ridelogger://reference/currencies` | Currencies (codes, exchange values — needed for multi-currency aggregation) |
+| `ridelogger://reference/currencies` | Currencies (codes, exchange values). Log rows already include `converted_total`; list tools also return `_totals`. |
 | `ridelogger://reference/vehicle_types` | Vehicle types |
 | `ridelogger://reference/vehicle_makes` | Vehicle makes |
 | `ridelogger://reference/vehicle_models` | Vehicle models (id, name, vehicle_make_id, vehicle_type_id) |
