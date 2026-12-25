@@ -141,6 +141,9 @@ mcp = FastMCP(
         "Expense, fuel, service, and charge log rows include converted_total in the user's preferred currency. "
         "Log list responses include _totals computed from those converted fields — quote _totals for sums and fuel consumption; "
         "do not add raw amount/total across currencies. "
+        "Indexed document text is available through kb_* tools: kb_cabinet_search for this vehicle's uploaded papers, "
+        "kb_model_search and kb_facts_lookup for the model manual, kb_service_history_search for workshop notes, "
+        "and kb_general_search for generic reference. Quote the returned snippets; do not invent document contents. "
         "Reference data (countries, currencies, …) is available as MCP resources ridelogger://reference/*. "
         "Write tools use typed parameters aligned with ridelogger-api FormRequest validation (see each tool's schema)."
     ),
@@ -161,6 +164,9 @@ async def health_check(_request: Request) -> JSONResponse:
     hmac_signing_configured = key_id_configured and secret_on
     code = (settings.api_consumer_code or "mcp").strip() or "mcp"
     key_hint = kid[:6] + "…" if len(kid) > 6 else kid
+    rag_kid = (settings.rag_signing_key_id or "").strip()
+    rag_secret_on = bool((settings.rag_signing_secret or "").strip())
+    rag_url_on = bool((settings.rag_base_url or "").strip())
     return JSONResponse(
         {
             "ok": True,
@@ -172,6 +178,13 @@ async def health_check(_request: Request) -> JSONResponse:
                 "key_id_configured": key_id_configured,
                 "key_id_hint": key_hint,
                 "hmac_signing_configured": hmac_signing_configured,
+            },
+            "rag": {
+                "base_url_configured": rag_url_on,
+                "consumer": (settings.rag_signing_consumer or "mcp").strip() or "mcp",
+                "key_id_configured": bool(rag_kid),
+                "hmac_signing_configured": bool(rag_kid) and rag_secret_on,
+                "search_configured": rag_url_on and bool(rag_kid) and rag_secret_on,
             },
         },
     )
