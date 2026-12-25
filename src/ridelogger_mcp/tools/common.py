@@ -11,6 +11,7 @@ from fastmcp.exceptions import ToolError
 from uncalled_for import Dependency
 
 from ridelogger_mcp.errors import UpstreamApiError
+from ridelogger_mcp.list_totals import attach_list_totals
 from ridelogger_mcp.logging_setup import new_request_id
 
 _AUTH_REQUIRED_MSG = (
@@ -19,10 +20,11 @@ _AUTH_REQUIRED_MSG = (
 
 # Appended to tool descriptions for endpoints that return monetary log rows (fuel, service, expense, …).
 MONEY_LOGS_HINT = (
-    "Money: logs are multi-currency — each row has its own `currency_id`, and `amount` / `total` are in that row's currency. "
-    "Do not sum raw numbers across rows without converting. Call `auth_me` for the user's preferred `currency_id` "
-    "(account settings), use MCP resource `ridelogger://reference/currencies` (or GET /api/currencies) for codes and "
-    "exchange `value` fields, then normalize every row to one target currency before aggregating or comparing totals."
+    "Money: each row has `converted_total` and `converted_amount` already converted to the user's preferred currency. "
+    "List responses also include `_totals` computed from those converted fields (count, converted_total_sum, liters or energy, "
+    "mileage span, fuel consumption excluding the newest fill, plus by_year / by_log_type when relevant). "
+    "Quote `_totals` for sums and consumption. Do not add raw `amount` / `total` across rows, and do not reconvert via "
+    "exchange rates when `converted_total` or `_totals` is present. If a row has no converted amount, say so instead of guessing."
 )
 
 # Embedded reference objects in vehicle responses (API v1.3+).
@@ -183,7 +185,10 @@ def sanitize_tool_data(data: Any) -> Any:
 
 
 def tool_success(data: Any = None) -> dict[str, Any]:
-    return {"ok": True, "data": sanitize_tool_data(data)}
+    sanitized = sanitize_tool_data(data)
+    if isinstance(sanitized, dict):
+        attach_list_totals(sanitized)
+    return {"ok": True, "data": sanitized}
 
 
 def _redact_sensitive_error_message(message: str) -> str:

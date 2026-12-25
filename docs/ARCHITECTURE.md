@@ -1,10 +1,10 @@
 # ridelogger-mcp — Architecture
 
-**Last verified:** 2026-12-24
+**Last verified:** 2026-12-25
 
 > Ecosystem-level documentation: `~/sk/memory/docs/`.
 
-`ridelogger-mcp` is an HTTP [MCP](https://modelcontextprotocol.io/) server built on **FastMCP 2** (Python 3.11+, version **1.9.0**). It is a *thin, typed wrapper* over the RideLogger REST API (`ridelogger-api`): every tool maps to one upstream endpoint, no business logic lives here. It exposes **57 tools**, **16 resources** (15 reference datasets + 1 policy resource), and a handful of custom HTTP routes (health, OAuth metadata, OpenAI Apps challenge).
+`ridelogger-mcp` is an HTTP [MCP](https://modelcontextprotocol.io/) server built on **FastMCP 2** (Python 3.11+, version **1.10.0**). It is a *thin, typed wrapper* over the RideLogger REST API (`ridelogger-api`): every tool maps to one upstream endpoint. The only local transforms are response sanitization and deterministic `_totals` on vehicle-log lists. It exposes **57 tools**, **16 resources** (15 reference datasets + 1 policy resource), and a handful of custom HTTP routes (health, OAuth metadata, OpenAI Apps challenge).
 
 ## High-level flow
 
@@ -27,7 +27,7 @@ FastMCP app (app.py)
 | `main()` calls | `app.run_server()` |
 | `run_server()` | builds `Settings`, sets up logging, then `mcp.run(transport="http", host, port, middleware=http_middleware())` — default bind `0.0.0.0:8083` |
 
-The `FastMCP` instance (`mcp`) is created at module import time in `app.py` with the server name `"RideLogger MCP"`, a lifespan function, and server-level `instructions` (auth guidance, multi-currency warning, reference resource pointers). Tools and resources are registered at import time via `register_all(mcp)` and `register_resources(mcp)`.
+The `FastMCP` instance (`mcp`) is created at module import time in `app.py` with the server name `"RideLogger MCP"`, a lifespan function, and server-level `instructions` (auth guidance, quote `converted_total` / `_totals`, reference resource pointers). Tools and resources are registered at import time via `register_all(mcp)` and `register_resources(mcp)`.
 
 ## App composition (`src/ridelogger_mcp/app.py`)
 
@@ -192,7 +192,8 @@ All settings via pydantic-settings (`.env` file or environment; extra vars ignor
 - Every tool returns `{"ok": true, "data": ...}` or `{"ok": false, "error": {...}}` (`tool_success` / `tool_error`).
 - `sanitize_tool_data()` strips personal/internal fields recursively from responses (emails, names, tokens, sync UUIDs, `created_at`/`updated_at`, anything ending in `_token`/`_secret`, …) — MCP clients only see domain fields plus ids needed for follow-up calls.
 - `body_from_kwargs()` / `compact_query_params()` drop `None` values so optional typed parameters are simply omitted upstream.
-- Shared description snippets: `MONEY_LOGS_HINT` (multi-currency aggregation warning), `VEHICLE_REFS_HINT` and `LOG_REFS_HINT` (embedded reference objects in API v1.3+ responses).
+- Shared description snippets: `MONEY_LOGS_HINT` (use `converted_total` and list `_totals`; do not sum raw multi-currency amounts), `VEHICLE_REFS_HINT` and `LOG_REFS_HINT` (embedded reference objects in API v1.3+ responses).
+- `tool_success()` attaches deterministic `_totals` to vehicle-log list payloads so clients can quote sums and User-PWA fuel consumption without asking the model to add rows.
 - Write tools use **explicit typed parameters** mirrored from ridelogger-api FormRequest validation classes (e.g. `VehicleStoreRequest`, `FuelLogStoreRequest`) rather than opaque JSON blobs.
 
 ## Logging (`logging_setup.py`)
